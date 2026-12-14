@@ -1,0 +1,2588 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <!--
+The MIT License (MIT)
+
+Copyright (c) 2026 Fragon Studios e.U.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+    -->
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#071529" />
+    <title>Nachtpost · Eine klingende Postkarte</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --ink: #fff5da;
+        --gold: #ffdaa0;
+        --faint: rgba(255, 244, 218, 0.75);
+        --edge: rgba(255, 244, 218, 0.28);
+        --serif: Georgia, 'Palatino Linotype', serif;
+        --pad: clamp(22px, 4.4vw, 86px);
+      }
+      body {
+        margin: 0;
+        background: #061328;
+        color: var(--ink);
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        overflow: hidden;
+      }
+      main,
+      canvas#sky {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+      canvas#sky {
+        display: block;
+        touch-action: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      main.cinema header,
+      main.cinema footer,
+      main.cinema #toast {
+        visibility: hidden;
+      }
+      main.cinema #sky {
+        cursor: none !important;
+      }
+      #read {
+        min-height: 30px;
+      }
+      #watch {
+        display: flex;
+        margin-top: 20px;
+        width: 100%;
+        font-size: 14px;
+      }
+      header,
+      footer,
+      #toast {
+        position: absolute;
+        z-index: 1;
+        pointer-events: none;
+      }
+      header,
+      footer {
+        left: var(--pad);
+        right: var(--pad);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      header {
+        top: max(env(safe-area-inset-top), clamp(18px, 4.1vh, 52px));
+        text-shadow: 0 2px 14px #091427;
+      }
+      footer {
+        bottom: max(calc(env(safe-area-inset-bottom) + 22px), 5.5vh);
+        align-items: end;
+      }
+      .logo,
+      .tools,
+      .row,
+      .switch,
+      .player,
+      .write,
+      .choices {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .logo {
+        font: italic 30px/1 var(--serif);
+        letter-spacing: -1.3px;
+      }
+      .logo svg {
+        width: 46px;
+        height: 40px;
+        color: var(--gold);
+      }
+      button,
+      a,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+        pointer-events: auto;
+      }
+      button,
+      a {
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        border: none;
+        background: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 0;
+        min-height: 44px;
+        min-width: 44px;
+        border-radius: 99px;
+        transition:
+          background 0.22s,
+          transform 0.2s,
+          color 0.2s,
+          border-color 0.2s;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible,
+      canvas:focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 3px;
+      }
+      canvas:focus-visible {
+        outline-offset: -5px;
+      }
+      button:active:not(:disabled) {
+        transform: scale(0.94);
+      }
+      button:disabled {
+        opacity: 0.42;
+        cursor: default;
+      }
+      .round,
+      .write {
+        border: 1px solid var(--edge);
+        background: #08172935;
+        backdrop-filter: blur(8px);
+      }
+      .write {
+        font-size: 14px;
+        letter-spacing: 0.015em;
+        padding: 0 19px;
+      }
+      .tools {
+        gap: 10px;
+      }
+      svg {
+        display: block;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.55;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        width: 21px;
+        height: 21px;
+      }
+      .solid {
+        fill: currentColor;
+        stroke: none;
+      }
+      .subtitle {
+        font-size: 14px;
+        color: var(--faint);
+        margin: 12px 0 0;
+        letter-spacing: 0.015em;
+      }
+      h1 {
+        font: normal clamp(40px, 4.6vw, 82px)/1.08 var(--serif);
+        font-weight: normal;
+        letter-spacing: -0.055em;
+        margin: 12px 0 0;
+        text-wrap: balance;
+      }
+      .scene {
+        max-width: 65%;
+        text-shadow: 0 2px 14px #01101c99;
+      }
+      .switch {
+        gap: 5px;
+        margin-left: -9px;
+        color: var(--gold);
+      }
+      .eyebrow {
+        font:
+          600 10.5px/1.5 system-ui,
+          sans-serif;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .switch button {
+        min-width: 36px;
+        min-height: 36px;
+      }
+      .switch svg {
+        width: 17px;
+      }
+      .player {
+        gap: 16px;
+        margin-bottom: 4px;
+      }
+      #play {
+        width: 76px;
+        height: 76px;
+        border: 1px solid #fff9e2;
+        border-radius: 50%;
+        background: var(--ink);
+        color: #182a36;
+        box-shadow:
+          0 0 0 5px #03142b44,
+          0 0 0 6px var(--edge),
+          0 6px 24px #01081755;
+        position: relative;
+      }
+      #play svg {
+        width: 32px;
+        height: 32px;
+      }
+      #play .progress {
+        position: absolute;
+        inset: -9px;
+        width: 92px;
+        height: 92px;
+        transform: rotate(-90deg);
+        stroke: var(--gold);
+        stroke-width: 1.65;
+      }
+      #play .progress circle {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+      }
+      #play .solid {
+        transform: translateX(1px);
+      }
+      #play[aria-pressed='true'] .solid {
+        transform: none;
+      }
+
+      #toast {
+        left: 50%;
+        top: 14%;
+        transform: translate(-50%, 8px);
+        padding: 10px 20px;
+        max-width: calc(100vw - 32px);
+        width: max-content;
+        border-radius: 22px;
+        background: #071727ed;
+        font-size: 14px;
+        opacity: 0;
+        transition: 0.3s;
+      }
+      #toast.visible {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      dialog {
+        background: #102336;
+        color: var(--ink);
+        border: 1px solid var(--edge);
+        border-radius: 18px;
+        padding: clamp(22px, 3vw, 40px);
+        width: min(440px, 92vw);
+        max-height: 90dvh;
+        box-shadow: 0 28px 100px #01081799;
+      }
+      dialog::backdrop {
+        background: #031019a6;
+        backdrop-filter: blur(6px);
+      }
+      h2 {
+        font: normal 30px/1.12 var(--serif);
+        letter-spacing: -0.04em;
+        margin: 0;
+      }
+      dialog p {
+        color: var(--faint);
+        font-size: 14px;
+        line-height: 1.65;
+      }
+      dialog .x {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+      }
+      dialog label {
+        font-size: 13px;
+        font-weight: 600;
+        display: block;
+        margin: 16px 0 5px;
+      }
+      input,
+      textarea {
+        width: 100%;
+        background: #0002;
+        border: 1px solid var(--edge);
+        border-radius: 9px;
+        padding: 10px 13px;
+        font-size: 16px;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 80px;
+      }
+      dialog .row {
+        margin-top: 22px;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .cta {
+        background: var(--ink);
+        color: #102336;
+        padding: 0 20px;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .lite {
+        padding: 0 8px;
+        font-size: 14px;
+        color: var(--gold);
+      }
+      .legend {
+        display: grid;
+        grid-template-columns: 24px 1fr;
+        gap: 15px;
+        margin-top: 24px;
+        color: var(--faint);
+        font-size: 14px;
+      }
+      .legend svg {
+        color: var(--gold);
+      }
+      #letter {
+        font: normal 23px/1.5 var(--serif);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        margin: 26px 0;
+      }
+      #postTitle {
+        font: italic 17px var(--serif);
+        letter-spacing: 0;
+        color: var(--gold);
+        display: block;
+        margin-bottom: 10px;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+      @media (hover: hover) {
+        button:hover:not(:disabled) {
+          background: #ffffff1a;
+          border-color: #fff8;
+        }
+        #play:hover,
+        .cta:hover:not(:disabled) {
+          background: var(--gold);
+        }
+        .lite:hover:not(:disabled) {
+          color: white;
+        }
+      }
+      @media (max-width: 670px) {
+        .logo {
+          font-size: 25px;
+          gap: 7px;
+        }
+        .logo svg {
+          width: 34px;
+        }
+        .tools {
+          gap: 5px;
+        }
+        .write {
+          width: 44px;
+          padding: 0;
+        }
+        .write span {
+          display: none;
+        }
+        .tools .round {
+          border-color: transparent;
+          background: none;
+          backdrop-filter: none;
+        }
+        .player {
+          gap: 9px;
+        }
+        #play {
+          width: 62px;
+          height: 62px;
+        }
+        #play svg {
+          width: 26px;
+          height: 26px;
+        }
+        #play .progress {
+          inset: -8px;
+          width: 76px;
+          height: 76px;
+        }
+        .scene {
+          max-width: 100%;
+          width: 100%;
+          text-align: center;
+        }
+        .switch {
+          justify-content: center;
+          margin-left: 0;
+        }
+        .subtitle {
+          font-size: 13px;
+          margin: 6px auto 0;
+        }
+        footer {
+          flex-direction: column;
+          align-items: center;
+          gap: 23px;
+          bottom: max(calc(env(safe-area-inset-bottom) + 20px), 4vh);
+        }
+        h1 {
+          font-size: clamp(35px, 10vw, 50px);
+          margin-top: 0;
+        }
+        .player {
+          gap: 24px;
+        }
+        #toast {
+          font-size: 13px;
+        }
+      }
+      @media (max-height: 650px) and (orientation: portrait) {
+        footer {
+          gap: 12px;
+          bottom: 14px;
+        }
+        .subtitle {
+          font-size: 12px;
+          margin: 2px 0 3px;
+        }
+        h1 {
+          font-size: 29px;
+        }
+        .switch button {
+          min-height: 30px;
+        }
+      }
+      @media (max-height: 500px) and (orientation: landscape) {
+        .logo {
+          font-size: 23px;
+        }
+        .logo svg {
+          width: 34px;
+        }
+        header {
+          top: 9px;
+        }
+        footer {
+          bottom: 15px;
+          flex-direction: row;
+          align-items: end;
+        }
+        .scene {
+          text-align: left;
+          max-width: 67%;
+        }
+        .switch {
+          justify-content: flex-start;
+          margin-left: -9px;
+        }
+        .switch button {
+          min-height: 28px;
+        }
+        h1 {
+          font-size: 30px;
+          margin: 0;
+        }
+        .subtitle {
+          font-size: 12px;
+          margin: 4px 0;
+        }
+        .player {
+          gap: 10px;
+        }
+        #play {
+          width: 54px;
+          height: 54px;
+        }
+        #play .progress {
+          inset: -7px;
+          width: 66px;
+          height: 66px;
+        }
+        #play svg {
+          width: 26px;
+        }
+        .eyebrow {
+          font-size: 9px;
+        }
+      }
+      @media (max-width: 365px) {
+        .logo {
+          font-size: 22px;
+          gap: 5px;
+        }
+        .logo svg {
+          width: 30px;
+        }
+        .tools {
+          gap: 0;
+        }
+        header {
+          left: 16px;
+          right: 16px;
+        }
+        dialog h2 {
+          font-size: 25px;
+        }
+        dialog .x {
+          top: 12px;
+          right: 6px;
+        }
+        dialog .row {
+          gap: 6px;
+        }
+        dialog .cta {
+          font-size: 13px;
+          padding: 0 14px;
+        }
+        dialog .lite {
+          font-size: 13px;
+        }
+      }
+      @media (max-height: 640px) {
+        #card {
+          padding: 18px 20px;
+          max-height: 94dvh;
+        }
+        #card p {
+          line-height: 1.42;
+        }
+        #card label, #card .row {
+          margin-top: 11px;
+        }
+        #card textarea {
+          height: 82px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <canvas
+        id="sky"
+        tabindex="0"
+        aria-label="Sternenhimmel. Sterne mit Klick setzen, verschieben oder entfernen. Mit Pfeiltasten bewegen und mit Eingabe setzen."
+      ></canvas>
+      <header>
+        <div class="logo">
+          <svg viewBox="0 0 52 42" aria-hidden="true">
+            <g transform="rotate(-17 27 23)">
+              <path d="M12 15h32v20H12zM12 15l16 12 16-12M12 35l11-12m10 0 11 12M2 19h6m-7 6h7M5 31h3" />
+              <path
+                class="solid"
+                d="M39 -1Q40 6 46 7Q40 8 39 15Q38 8 32 7Q38 6 39 -1M27 5q0 4 4 4-4 0-4 4 0-4-4-4 4 0 4-4"
+              />
+            </g>
+          </svg>
+          Nachtpost
+        </div>
+        <div class="tools">
+          <button id="help" class="round" title="So geht’s" aria-label="So geht’s"></button>
+          <button id="sound" class="round" title="Klang" aria-label="Klang"></button>
+          <button id="write" class="write" title="Postkarte gestalten" aria-label="Postkarte gestalten"></button>
+        </div>
+      </header>
+      <footer>
+        <div class="scene">
+          <div class="switch">
+            <button id="prev" title="Vorige Landschaft" aria-label="Vorige Landschaft"></button>
+            <span id="counter" class="eyebrow"></span>
+            <button id="next" title="Nächste Landschaft" aria-label="Nächste Landschaft"></button>
+          </div>
+          <h1 id="title" aria-live="polite"></h1>
+          <p class="subtitle" id="hint">Setze Sterne am Himmel. Jeder spielt einen Ton.</p>
+        </div>
+        <div class="player">
+          <button
+            class="round"
+            id="undo"
+            aria-label="Letzte Änderung rückgängig machen"
+            title="Rückgängig"
+          ></button>
+          <button id="play" aria-pressed="false" aria-label="Abspielen" title="Abspielen"></button>
+          <button class="round" id="shuffle" aria-label="Neue Melodie" title="Neue Melodie"></button>
+        </div>
+      </footer>
+      <div id="toast" role="status" aria-live="polite"></div>
+    </main>
+    <dialog id="info">
+      <button class="x" aria-label="Schließen"></button>
+      <h2>Dein Sternenlied</h2>
+      <div class="legend">
+        <span data-icon="star"></span>
+        <span>
+          Tippe in den Himmel. Je höher der Stern, desto höher der Ton. Die Melodie wandert von links nach rechts.
+        </span>
+        <span data-icon="move"></span>
+        <span>
+          Ziehe einen Stern an einen neuen Ort. Ein kurzer Tipp entfernt ihn. Tippe ins Wasser für einen tiefen
+          Nachklang.
+        </span>
+        <span data-icon="shuffle"></span>
+        <span>
+          Würfle eine neue Melodie oder wechsle mit den Pfeilen die Landschaft. Jede hat eine eigene Stimmung.
+        </span>
+        <span data-icon="moon"></span>
+        <span>
+          Tippe auf den Mond oder drücke M. Alle drei Bilder spielen mit deinen Melodien. Ein Tipp oder Escape
+          beendet den Film.
+        </span>
+        <span data-icon="key"></span>
+        <span>
+          Die Leertaste startet und pausiert. Bei fokussiertem Himmel bewegen die Pfeiltasten den Cursor. Eingabe
+          setzt oder entfernt einen Stern. Strg + Z macht Änderungen rückgängig.
+        </span>
+      </div>
+      <button id="watch" class="cta">Mondkino starten</button>
+      <div class="row">
+        <button id="clear" class="write">Sterne löschen</button>
+        <button id="reset" class="lite">Original wiederherstellen</button>
+      </div>
+    </dialog>
+    <dialog id="card">
+      <button class="x" aria-label="Schließen"></button>
+      <h2>Deine Nachtpost</h2>
+      <button class="lite" id="read" hidden>Erhaltene Nachricht lesen</button>
+      <p>Halte diesen Himmel und seine Melodie für jemanden fest.</p>
+      <label for="greeting">An wen?</label>
+      <input id="greeting" type="text" maxlength="48" placeholder="Für …" autocomplete="off" />
+      <label for="message">Ein paar Zeilen</label>
+      <textarea id="message" rows="3" maxlength="220" placeholder="Heute Abend am See …"></textarea>
+      <div class="row" style="gap: 6px">
+        <button id="save" class="cta">Karte speichern</button>
+        <button class="lite" id="photo">Bild</button>
+        <button class="lite" id="wav">Klang</button>
+      </div>
+      <p style="margin-bottom: 0; font-size: 12px">
+        Die HTML-Karte enthält dein Lied und deine Worte. Sie lässt sich offline im Browser öffnen. Bild und Klang
+        kannst du einzeln als PNG und WAV speichern. Alles bleibt auf deinem Gerät.
+      </p>
+    </dialog>
+    <dialog id="envelope">
+      <button class="x" aria-label="Schließen"></button>
+      <span id="postTitle"></span>
+      <div id="letter"></div>
+      <button id="listen" class="cta">Lied abspielen</button>
+    </dialog>
+    <script id="dedication" type="application/json">
+      null
+    </script>
+    <script>
+      'use strict';
+
+      const $ = (id) => document.getElementById(id);
+      const canvas = $('sky'),
+        ctx = canvas.getContext('2d', { alpha: false }),
+        pi = Math.PI,
+        tau = 2 * pi;
+      const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(x, b));
+      function random(seed) {
+        let s = seed | 0;
+        return () => {
+          s = (Math.imul(s, 1664525) + 1013904223) | 0;
+          return (s >>> 0) / 4294967296;
+        };
+      }
+      const mix = (a, b, t) => a + (b - a) * t;
+      const ease = (t) => t * t * (3 - 2 * t);
+      const fade = (arr, t) => arr.map((v) => Math.round(v * t));
+      function rgb(c, a = 1) {
+        return 'rgba(' + c.join(',') + ',' + a + ')';
+      }
+      function blend(a, b, t) {
+        return a.map((v, i) => Math.round(mix(v, b[i], clamp(t))));
+      }
+      const data = [
+        {
+          name: 'Am Silbersee',
+          part: 'Blaue Stunde',
+          key: 50,
+          step: 0.48,
+          scale: [0, 2, 4, 7, 9],
+          chords: [0, -2, -4, -1],
+          sky: ['#061327', '#0d2850', '#215580', '#658ca0', '#e7b181'],
+          mist: [227, 182, 155],
+          peak: [115, 155, 185],
+          shade: [28, 63, 97],
+          ice: [249, 223, 199],
+          pine: [6, 31, 46],
+          lake: '#173d53',
+          moon: [0.79, 0.235],
+          notes: [
+            [2, 1],
+            [4, 3],
+            [7, 4],
+            [9, 6],
+            [12, 3],
+            [15, 2],
+            [18, 4],
+            [20, 5],
+            [23, 3],
+            [27, 1],
+            [29, 2],
+          ],
+        },
+        {
+          name: 'Der Abendzug',
+          part: 'Abendrot',
+          key: 48,
+          step: 0.39,
+          scale: [0, 2, 4, 7, 9],
+          chords: [0, 2, -1, -3],
+          sky: ['#201639', '#4d2e58', '#ae536a', '#fc936c', '#ffd779'],
+          mist: [254, 183, 121],
+          peak: [164, 95, 124],
+          shade: [77, 48, 88],
+          ice: [255, 189, 136],
+          pine: [38, 26, 54],
+          lake: '#793c52',
+          moon: [0.348, 0.185],
+          notes: [
+            [1, 2],
+            [3, 4],
+            [5, 5],
+            [8, 3],
+            [10, 2],
+            [12, 1],
+            [14, 2],
+            [17, 4],
+            [19, 6],
+            [21, 5],
+            [24, 4],
+            [26, 1],
+            [29, 3],
+          ],
+        },
+        {
+          name: 'Hinter dem Pol',
+          part: 'Polarlicht',
+          key: 47,
+          step: 0.59,
+          scale: [0, 3, 5, 7, 10],
+          chords: [0, -2, 1, -1],
+          sky: ['#060d29', '#0c2343', '#125366', '#52838a', '#f0b3ac'],
+          mist: [157, 178, 186],
+          peak: [96, 161, 171],
+          shade: [25, 52, 87],
+          ice: [190, 245, 230],
+          pine: [6, 23, 43],
+          lake: '#0c374a',
+          moon: [0.831, 0.17],
+          notes: [
+            [2, 0],
+            [6, 2],
+            [8, 3],
+            [12, 5],
+            [15, 3],
+            [17, 2],
+            [20, 5],
+            [22, 7],
+            [25, 4],
+            [28, 3],
+          ],
+        },
+      ];
+      let original;
+      const gift = JSON.parse($('dedication').textContent);
+      let index = gift?.scene ?? 0,
+        S = data[index],
+        W,
+        H,
+        dpr,
+        water,
+        U,
+        portrait,
+        mx,
+        my,
+        mr,
+        shoreX,
+        shoreY,
+        mountainEdge;
+      const sheets = data.map((d) => structuredClone(d.notes)),
+        undo = data.map(() => []);
+      if (gift) sheets[index] = gift.notes;
+      let notes = sheets[index],
+        elapsed = 0,
+        playing = false,
+        muted = false,
+        anchor = 0,
+        startOffset = 0,
+        trails = [];
+      let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const layer = () => document.createElement('canvas');
+      const backdrop = layer(),
+        surface = layer(),
+        near = layer(),
+        noise = layer();
+      function setupLayer(l, w = W, h = H, scale = dpr) {
+        l.width = Math.ceil(w * scale);
+        l.height = Math.ceil(h * scale);
+        const p = l.getContext('2d');
+        p.scale(scale, scale);
+        return p;
+      }
+      function line(p, x, y, a, b, color, width = 1) {
+        p.strokeStyle = color;
+        p.lineWidth = width;
+        p.beginPath();
+        p.moveTo(x, y);
+        p.lineTo(a, b);
+        p.stroke();
+      }
+      function circle(p, x, y, r, color) {
+        p.fillStyle = color;
+        p.beginPath();
+        p.arc(x, y, r, 0, tau);
+        p.fill();
+      }
+      function poly(p, pts, color) {
+        p.beginPath();
+        for (const [x, y] of pts) p.lineTo(x, y);
+        p.closePath();
+        p.fillStyle = color;
+        p.fill();
+      }
+      function grad(p, a, b, colors) {
+        const g = p.createLinearGradient(0, a, 0, b);
+        colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
+        return g;
+      }
+      function halo(p, x, y, r, c, a) {
+        const g = p.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, rgb(c, a));
+        g.addColorStop(0.26, rgb(c, a * 0.45));
+        g.addColorStop(1, rgb(c, 0));
+        p.fillStyle = g;
+        p.fillRect(x - r, y - r, 2 * r, 2 * r);
+      }
+      function flare(p, x, y, s, c) {
+        p.fillStyle = c;
+        p.beginPath();
+        p.moveTo(x, y - s * 1.35);
+        for (let i = 0; i < 4; i++) {
+          const a = (i * pi) / 2,
+            b = ((i - 1) * pi) / 2;
+          p.quadraticCurveTo(
+            x + (Math.cos(b) + Math.cos(a)) * s * 0.12,
+            y + (Math.sin(b) + Math.sin(a)) * s * 0.12,
+            x + Math.cos(a) * s,
+            y + Math.sin(a) * s * 1.35,
+          );
+        }
+        p.fill();
+      }
+      let sparkles = [];
+      function heavens(p, R) {
+        p.fillStyle = grad(p, 0, water, S.sky);
+        p.fillRect(0, 0, W, H);
+        const cold = [122, 211, 255],
+          gold = [255, 212, 155];
+        sparkles = [];
+        for (let i = 0; i < Math.floor((W * water) / 355); i++) {
+          const x = R() * W,
+            y = R() * water,
+            a = Math.pow(R(), 2) * 0.73 + 0.12,
+            r = 0.18 + Math.pow(R(), 5) * 1.0;
+          if ((x - mx) ** 2 + (y - my) ** 2 < mr ** 2) continue;
+          const col = R() < 0.8 ? [210, 235, 255] : [255, 226, 194];
+          circle(p, x, y, r, rgb(col, a));
+          if (a > 0.73 && r > 0.68) {
+            halo(p, x, y, 6, cold, 0.28);
+            sparkles.push([x, y, r, R() * tau]);
+          }
+        }
+        for (let i = 0; i < 3700; i++) {
+          const x = R(),
+            a = R() + R() + R() - 1.5,
+            y = 0.52 - x * 0.68 + a * 0.21;
+          circle(p, x * W, y * H, R() * 0.7, rgb(cold, R() * 0.28));
+          if (i < 70) halo(p, x * W, y * H, R() * H * 0.095, cold, 0.022);
+        }
+        if (index === 2) {
+          p.globalCompositeOperation = 'screen';
+          for (let k = 0; k < 3; k++) {
+            let l = 0;
+            for (let x = 0; x < W + 1; x += 1) {
+              const t = x / W;
+              const f = 0.31 + 0.076 * Math.sin(t * 7 - 1) + 0.026 * Math.sin(t * 19) + 0.029 * Math.cos(t * 10);
+              const y = H * (f + 0.035 * k + 0.013 * Math.sin(k + t * 25));
+              l = 0.88 * l + R() * 0.12;
+              const h = H * (0.15 + 0.22 * l) * (0.6 + 0.4 * Math.sin(t * 12 + k / 3));
+              const a = clamp(0.65 + 0.4 * Math.cos(21 * t + 0.1 * k) + l * 0.28) * 0.45;
+              const g = grad(p, y - h, y + 8, [
+                rgb([133, 74, 248], 0),
+                rgb([118, 109, 245], a * 0.3),
+                rgb([79, 237, 204], a * 0.47),
+                rgb([71, 247, 182], a),
+                rgb([83, 255, 190], 0),
+              ]);
+              p.fillStyle = g;
+              p.fillRect(x, y - h, 1.3, h + 8);
+            }
+          }
+          p.globalCompositeOperation = 'source-over';
+        }
+        const mc = index === 1 ? [255, 185, 108] : [255, 237, 196];
+        halo(p, mx, my, mr * 6, mc, 0.13);
+        halo(p, mx, my, mr * 2.7, mc, 0.25);
+        circle(p, mx, my, mr, index === 1 ? '#ffe9a8' : '#fff4d3');
+        p.save();
+        p.clip();
+        for (let i = 0; i < 56; i++) {
+          circle(p, mx + mr * (R() * 2 - 1), my + mr * (R() * 2 - 1), mr * (0.035 + R() * 0.24), '#c5a37b18');
+        }
+        p.restore();
+        halo(p, mx, my, mr * 1.4, [255, 246, 214], 0.42);
+        for (let k = 0; k < 13; k++) {
+          const x = R() * W,
+            y = H * (0.31 + 0.22 * R()),
+            w = (0.09 + R() * 0.26) * W;
+          for (let i = 0; i < 22; i++) {
+            let a = R(),
+              b = R();
+            p.fillStyle = rgb(S.ice, (1 - a) * 0.1);
+            p.beginPath();
+            p.ellipse(
+              x + (a - 0.5) * w,
+              y + Math.sin(a * 7) * H * 0.004 + b * 0.007 * H,
+              w * R() * 0.34,
+              U * R() * 0.003,
+              -0.02,
+              0,
+              tau,
+            );
+            p.fill();
+          }
+        }
+      }
+      function ridge(seed, points, amp) {
+        const R = random(seed),
+          values = new Float32Array(W + 2);
+        let q = 0;
+        for (let x = 0; x < values.length; x++) {
+          const t = x / W;
+          while (q < points.length - 2 && points[q + 1][0] < t) q++;
+          const [a, b] = points[q],
+            [c, d] = points[q + 1];
+          values[x] = H * mix(b, d, (t - a) / (c - a));
+        }
+        for (let f = 72; f > 0.6; f *= 0.49) {
+          const n = Math.max(1, (f * W) / 1300);
+          let a = R() - 0.5,
+            b = R() - 0.5,
+            at = 0;
+          for (let x = 0; x < values.length; x++) {
+            if (x >= at + n) {
+              at += n;
+              a = b;
+              b = R() - 0.5;
+            }
+            values[x] += amp * H * Math.pow(f / 72, 0.79) * mix(a, b, (x - at) / n);
+          }
+        }
+        return values;
+      }
+      function mountains(p, R) {
+        const base = water / H;
+        const profile = (a, f = 1) => a.map(([x, h]) => [x, base - h * (portrait ? 0.78 : 1) * f]);
+        const back = ridge(
+          650 + index,
+          profile([
+            [0, 0.12],
+            [0.15, 0.202],
+            [0.24, 0.138],
+            [0.4, 0.15],
+            [0.51, 0.19],
+            [0.59, 0.131],
+            [0.71, 0.16],
+            [0.73, 0.14],
+            [0.83, 0.21],
+            [1, 0.22],
+          ]),
+          0.049,
+        );
+        const points = [
+          [
+            [0, 0.21],
+            [0.07, 0.188],
+            [0.144, 0.256],
+            [0.187, 0.236],
+            [0.24, 0.3],
+            [0.258, 0.294],
+            [0.292, 0.346],
+            [0.326, 0.286],
+            [0.35, 0.27],
+            [0.386, 0.212],
+            [0.43, 0.231],
+            [0.48, 0.174],
+            [0.512, 0.174],
+            [0.605, 0.102],
+            [0.68, 0.112],
+            [0.745, 0.09],
+            [0.83, 0.182],
+            [0.89, 0.23],
+            [0.92, 0.212],
+            [1, 0.31],
+          ],
+          [
+            [0, 0.235],
+            [0.14, 0.136],
+            [0.19, 0.159],
+            [0.32, 0.08],
+            [0.48, 0.19],
+            [0.535, 0.163],
+            [0.63, 0.285],
+            [0.663, 0.237],
+            [0.75, 0.314],
+            [0.85, 0.238],
+            [0.87, 0.197],
+            [0.925, 0.165],
+            [1, 0.203],
+          ],
+          [
+            [0, 0.29],
+            [0.093, 0.218],
+            [0.139, 0.28],
+            [0.176, 0.262],
+            [0.236, 0.29],
+            [0.306, 0.234],
+            [0.339, 0.26],
+            [0.43, 0.166],
+            [0.52, 0.23],
+            [0.612, 0.119],
+            [0.77, 0.165],
+            [0.861, 0.318],
+            [0.883, 0.27],
+            [0.92, 0.31],
+            [1, 0.215],
+          ],
+        ];
+        const edge = ridge(466 + index, profile(points[index]), 0.036);
+        mountainEdge = edge;
+        function mask(points, c) {
+          p.beginPath();
+          p.moveTo(0, water + 1);
+          for (let x = 0; x <= W; x++) p.lineTo(x, points[x]);
+          p.lineTo(W, water + 1);
+          p.closePath();
+          p.fillStyle = c;
+          p.fill();
+        }
+        mask(back, blendColor(0.49));
+        function blendColor(t) {
+          return rgb(blend(S.peak, S.mist, t));
+        }
+        for (let x = 0; x < W; x += 2)
+          line(p, x, back[x], x + (R() - 0.5) * 12, back[x] + H * 0.024 * R(), rgb(S.ice, 0.3), 1.6);
+        mask(edge, rgb(S.shade));
+        p.save();
+        p.clip();
+        const cols = Math.ceil(W / 3) + 2,
+          rows = 44;
+        let last = [],
+          val = [];
+        const shift = index === 1 ? -0.118 : 0.135;
+        for (let j = 0; j <= rows; j++) {
+          const t = j / rows;
+          const next = [],
+            v = [];
+          for (let i = -1; i < cols; i++) {
+            let u = i / (cols - 2),
+              a = clamp(u),
+              x0 = clamp(Math.round(a * W), 0, W);
+            let k = i + 1;
+            let off = 0.036 * Math.sin(u * 19 + 2) + 0.052 * Math.sin(u * 53) + 0.02 * Math.sin(u * 163);
+            const v1 =
+              Math.sin(u * 43) +
+              0.72 * Math.sin(u * 123 + 1.4) +
+              0.43 * Math.sin(u * 254 - 2) +
+              0.21 * Math.sin(u * 474);
+            v[k] = j === 0 ? v1 : val[k] * 0.81 + v1 * 0.19 + (R() - 0.5) * 0.49;
+            const drift = (R() - 0.5) * 0.011;
+            let x = W * (u + (off + shift * (0.52 - u)) * t + drift * Math.min(t * 8, 1));
+            let y =
+              mix(edge[x0] - 1, water + 9, t) +
+              Math.min(t * 7, 1) * ((R() - 0.5) * H * 0.018 + Math.sin(u * 65) * t * H * 0.06);
+            next[k] = [x, y];
+            if (!j || !k) continue;
+            const side = mx > u * W ? 1 : -1;
+            const lit = clamp(
+              0.38 +
+                side * ((v[k] - v[k - 1]) * 1.15 + (edge[clamp(x0 - 8, 0, W)] - edge[clamp(x0 + 8, 0, W)]) / -40) +
+                0.16 * (R() - 0.5),
+            );
+            const altitude = (water - y) / H / (portrait ? 0.78 : 1);
+            const snow =
+              clamp((altitude - (0.218 + 0.023 * Math.sin(u * 72) + 0.046 * v[k] + 0.035 * (R() - 0.5))) * 24) *
+              (0.2 + 0.8 * lit);
+            const rock = blend(S.shade, S.peak, lit * 0.68);
+            const snowShade = blend(S.peak, S.ice, Math.pow(lit, 2));
+            const color = blend(rock, snowShade, snow);
+            const pts = [last[k - 1], last[k], next[k], next[k - 1]];
+            p.fillStyle = p.strokeStyle = rgb(color);
+            p.lineWidth = 0.85;
+            p.beginPath();
+            for (const a of pts) p.lineTo(...a);
+            p.closePath();
+            p.fill();
+            p.stroke();
+          }
+          last = next;
+          val = v;
+        }
+        p.fillStyle = grad(p, water - H * 0.255, water, [rgb(S.mist, 0), rgb(S.mist, 0.13), rgb(S.mist, 0.62)]);
+        p.fillRect(0, 0, W, water);
+        p.restore();
+        for (let layer = 0; layer < 3; layer++) {
+          const opposite = index === 1 ? 1 : -1;
+          const valley = index === 1 ? 0.36 : 0.63;
+          const pts = Array.from({ length: 13 }, (_, i) => {
+            const x = i / 12;
+            const h =
+              0.058 +
+              0.026 * Math.sin(x * 11 + layer * 3) +
+              0.19 * Math.abs(x - valley) +
+              0.08 * Math.cos(x * 7 + layer * 2) * opposite;
+            return [x, base - (0.08 - layer * 0.029) - Math.max(0.008, h) * (0.74 - layer * 0.126)];
+          });
+          const forest = ridge(
+            954 + layer,
+            pts.map(([x, y]) => [x, base - (base - y) * (portrait ? 0.74 : 1)]),
+            0.025,
+          );
+          const col = blend(S.pine, S.peak, (2 - layer) * 0.19 + 0.075);
+          mask(forest, rgb(col));
+          for (let i = 0; i < W; i += 0.8) {
+            let h = R() * U * (0.007 + 0.005 * layer);
+            line(p, i, forest[Math.floor(i)] + 3, i, forest[Math.floor(i)] - h, rgb(col), 0.9);
+          }
+          const g = grad(p, water - H * (0.18 - 0.045 * layer), water, [rgb(S.mist, 0), rgb(S.mist, 0.22)]);
+          p.fillStyle = g;
+          p.fillRect(0, water - H * 0.25, W, H * 0.25);
+        }
+      }
+
+      let windows = [],
+        boats = [];
+      function pine(p, R, x, y, h, c) {
+        const w = h * (0.12 + 0.09 * R()),
+          lean = h * (R() - 0.5) * 0.12;
+        poly(
+          p,
+          [
+            [x - h * 0.009, y],
+            [x + lean, y - h],
+            [x + h * 0.009, y],
+          ],
+          c,
+        );
+        for (let d = -1; d <= 1; d += 2) {
+          let a = 0.032;
+          while (a < 0.97) {
+            const b = Math.pow(a, 0.76) * (0.55 + R() * 0.55),
+              l = b * w * d,
+              xt = x + (1 - a) * lean;
+            const yt = y - h * (1 - a),
+              dy = h * (0.027 + 0.093 * b);
+            poly(
+              p,
+              [
+                [xt, yt - h * 0.038],
+                [xt + l * 0.4, yt + dy * 0.39],
+                [xt + l * 0.32, yt + dy * 0.23],
+                [xt + l * 0.66, yt + dy * 0.66],
+                [xt + l, yt + dy * 0.74],
+                [xt + l * 0.67, yt + dy * 0.94],
+                [xt + l * 0.34, yt + dy * 0.78],
+                [xt + l * 0.57, yt + dy * 1.17],
+                [xt, yt + dy * 0.7],
+                [xt - d, yt],
+              ],
+              c,
+            );
+            a += 0.013 + R() * 0.035;
+          }
+        }
+      }
+      function lamp(p, x, y, s) {
+        halo(p, x, y, s * 7, [255, 142, 58], 0.46);
+        halo(p, x, y, s * 2.7, [255, 176, 68], 0.58);
+        circle(p, x, y, s, '#ffe9a8');
+      }
+      function village(p, R) {
+        const side = index === 1 ? 0.65 : 0.67;
+        if (index === 1) {
+          const y = water - 0.028 * H;
+          for (let i = 0; i < 11; i++) {
+            const x = W * (0.09 + i * 0.041);
+            p.strokeStyle = '#32253a';
+            p.lineWidth = 0.004 * W;
+            p.beginPath();
+            p.arc(x, y + W * 0.019, W * 0.0205, pi, 2 * pi);
+            p.stroke();
+            p.fillStyle = '#32253a';
+            p.fillRect(x - W * 0.023, y, 0.005 * W, water - y);
+          }
+          line(p, W * 0.06, y, W * 0.53, y, '#32253a', U * 0.006);
+        }
+        poly(
+          p,
+          [
+            [W * (side - 0.245), water],
+            [W * (side - 0.056), water - 0.016 * U],
+            [W * (side + 0.12), water - 0.012 * U],
+            [W * (side + 0.25), water],
+          ],
+          rgb(S.pine, 0.8),
+        );
+        for (let i = 0; i < 74; i++) {
+          const t = R() + R() + R() - 1.5,
+            x = (side + t * 0.2) * W,
+            y = water - U * (0.006 + R() * 0.017);
+          if (index === 1 && (x < 0.53 * W || x > W * 0.68)) continue;
+          const h = U * (0.002 + R() * 0.01),
+            w = h * (1 + R() * 1.5);
+          p.fillStyle = rgb(S.pine, 0.68);
+          p.fillRect(x, y, w, water - y);
+          poly(
+            p,
+            [
+              [x - 1, y],
+              [x + w * 0.49, y - 0.6 * h],
+              [x + w + 1, y],
+            ],
+            rgb(S.pine, 0.76),
+          );
+          const size = U * (0.00045 + 0.001 * R());
+          lamp(p, x + w * 0.4, y + h * 0.54, size);
+          if (i % 3 === 0) windows.push([x + w * 0.4, size * 1.5, R()]);
+        }
+        const b = W * (index === 1 ? 0.61 : side + 0.04),
+          h = 0.047 * U;
+        p.fillStyle = rgb(S.pine);
+        p.fillRect(b, water - h, h * 0.25, h);
+        poly(
+          p,
+          [
+            [b - h * 0.046, water - h],
+            [b + h * 0.12, water - 1.7 * h],
+            [b + 0.293 * h, water - h],
+          ],
+          rgb(S.pine),
+        );
+        lamp(p, b + h * 0.12, water - h * 0.81, h * 0.043);
+      }
+      let chimney = [];
+      function house(p, x, y, s, R) {
+        p.save();
+        p.translate(x, y);
+        p.scale(s, s);
+        const brown = '#2d2830',
+          lit = '#e98b45',
+          slate = '#162333';
+        p.fillStyle = brown;
+        p.fillRect(-53, -32, 102, 36);
+        p.fillStyle = '#4b3534';
+        p.fillRect(-53, -32, 40, 36);
+        poly(
+          p,
+          [
+            [-53, -31],
+            [-30, -53],
+            [-10, -31],
+          ],
+          '#4b3534',
+        );
+        p.fillStyle = slate;
+        p.fillRect(22, -60, 8, 24);
+        p.fillStyle = '#09192c';
+        p.fillRect(20, -62, 12, 4);
+        poly(
+          p,
+          [
+            [-33, -55],
+            [30, -55],
+            [57, -31],
+            [-9, -31],
+          ],
+          '#102030',
+        );
+        poly(
+          p,
+          [
+            [-33, -55],
+            [30, -55],
+            [48, -38],
+            [-16, -38],
+          ],
+          index === 2 ? '#aacbd1' : '#46556a',
+        );
+        for (let i = 0; i < 7; i++) line(p, -52, -29 + 4 * i, 48, -29 + 4 * i, '#120f1b6e', 1);
+        line(p, -59, -29, -32, -55, '#132232', 5);
+        line(p, -32, -55, -7, -29, '#142433', 5);
+        line(p, -9, -30, 57, -30, '#101722', 3);
+        line(p, -59, -31, -32, -57, '#abb7be', 1.8);
+        for (const [a, b, w, h] of [
+          [-43, -21, 8, 11],
+          [-28, -21, 8, 11],
+          [-34, -38, 5, 6],
+          [1, -23, 10, 12],
+          [18, -23, 10, 12],
+          [35, -24, 7, 23],
+        ]) {
+          p.fillStyle = '#100f1a';
+          p.fillRect(a - 1, b - 1, w + 2, h + 2);
+          p.fillStyle = grad(p, b, b + h, ['#fff1a7', '#fa953b']);
+          p.fillRect(a, b, w, h);
+          halo(p, a + w * 0.5, b + h * 0.55, w * 2, [255, 140, 35], 0.45);
+          line(p, a + w / 2, b, a + w / 2, b + h, '#702f23', 1);
+          line(p, a, b + h * 0.53, a + w, b + h * 0.53, '#552921', 0.9);
+        }
+        for (let i = 0; i < 12; i++) line(p, -55 + 9.7 * i, -6, -55 + 9.7 * i, 1, slate, 1.3);
+        line(p, -55, -7, 51, -7, slate, 1.6);
+        line(p, -55, 0, 51, 0, slate, 4);
+        p.restore();
+        chimney = [x + 26 * s, y - 62 * s, s];
+        for (let i = 0; i < 4; i++) windows.push([x + (-33 + i * 25) * s, 4 * s, R()]);
+      }
+      function bank(p, R) {
+        windows = [];
+        village(p, R);
+        const flip = index === 1;
+        const sx = (x) => W * (flip ? 1 - x : x);
+        const scale = Math.min(H / 790, W / 935) * (portrait ? 1.43 : 1);
+        const land = rgb(fade(S.pine, 0.72));
+        shoreX = sx(portrait ? 0.19 : 0.204);
+        shoreY = water - 0.007 * H;
+        const w = portrait ? 0.365 : 0.35,
+          treeH = U * (portrait ? 0.42 : 0.31);
+        for (let i = 0; i < 160; i++) {
+          const t = R() * w;
+          pine(
+            p,
+            R,
+            sx(t),
+            water - 1,
+            treeH * (0.04 + Math.pow(1 - t / w, 2) * (0.3 + R() * 0.6)),
+            rgb(blend(S.pine, S.shade, R() * 0.24)),
+          );
+        }
+        for (let i = 0; i < 30; i++) {
+          const t = 0.12 * R();
+          pine(p, R, sx(1 - t), water + 1, U * (0.04 + 0.14 * R()) * (1 - t / 0.12), land);
+        }
+        house(p, shoreX, shoreY, scale, R);
+        for (let i = 0; i < 16; i++) {
+          const x = sx(0.024 + R() * 0.093);
+          pine(p, R, x, water - 1, treeH * (0.23 + R() * 0.55), land);
+        }
+        for (let t of [0.29, 0.31, 0.324]) pine(p, R, sx(t), water - 1, U * (0.04 + R() * 0.065), land);
+        poly(
+          p,
+          [
+            [sx(0), water],
+            [sx(0), water - 0.034 * H],
+            [sx(0.14), water - 0.018 * H],
+            [sx(0.265), water - 0.009 * H],
+            [sx(w), water],
+          ],
+          land,
+        );
+        line(p, sx(0.262), water - 4, sx(0.418), water - 4, land, 3);
+        for (let t = 0.31; t <= 0.415; t += 0.023) line(p, sx(t), water - 5, sx(t), water, land, 1.8);
+        line(p, sx(0.407), water - 4, sx(0.407), water - U * 0.025, land, 1.7);
+        lamp(p, sx(0.407), water - U * 0.026, U * 0.0027);
+        windows.push([sx(0.407), U * 0.0035, 0.5]);
+      }
+      function drawLake(p, R) {
+        const depth = H - water;
+        p.save();
+        p.translate(0, water);
+        p.scale(1, -0.82);
+        p.drawImage(backdrop, 0, -water, W, H);
+        p.restore();
+        p.fillStyle = grad(p, water, H, [S.lake + '68', S.lake + 'af', '#03101be0']);
+        p.fillRect(0, water, W, depth);
+        for (let i = 0; i < W * 4; i++) {
+          const a = R(),
+            y = water + depth * a,
+            x = R() * W;
+          const l = (2 + R() ** 3 * W * 0.032) * (0.22 + a),
+            light = R() > 0.49;
+          line(p, x, y, x + l, y, light ? rgb(S.ice, R() * 0.14) : rgb(S.pine, R() * 0.48), R() * 1.35 + 0.3);
+        }
+        for (const [x, s, z] of windows) {
+          for (let i = 0; i < 28; i++) {
+            const a = R() ** 1.5,
+              y = water + U * (a * (0.025 + s * 0.038) + 0.002),
+              dx = U * (R() - 0.5) * (0.005 + a * 0.014);
+            line(
+              p,
+              x + dx - s * 0.55,
+              y,
+              x + dx + s * 0.55,
+              y,
+              rgb([255, 172, 80], R() * (1 - a) * 0.73),
+              0.52 + s * 0.26,
+            );
+          }
+        }
+        halo(p, mx, water + 0.08 * H, mr * 4, [255, 204, 120], 0.22);
+        for (let i = 0; i < 3100; i++) {
+          const a = R(),
+            y = water + depth * a,
+            x = mx + (R() + R() + R() - 1.5) * (mr * 0.94 + a * U * 0.116);
+          const k = R() ** 3 * (1 - a * 0.88) * clamp(1 - Math.abs(x - mx) / (mr + a * U * 0.18));
+          line(
+            p,
+            x,
+            y,
+            x + R() * U * (0.001 + 0.014 * a),
+            y,
+            rgb(index === 1 ? [255, 192, 103] : [255, 234, 189], k),
+            0.42 + R() * 1.44,
+          );
+        }
+      }
+      function foreground(p, R) {
+        const shade = '#020f1b',
+          v = grad(p, H * (portrait ? 0.665 : 0.72), H, ['#05122200', '#05122455', '#030b16ef']);
+        p.fillStyle = v;
+        p.fillRect(0, 0, W, H);
+        for (let side of [0, 1]) {
+          const X = (t) => W * (side ? 1 - t : t),
+            max = (side ? 0.25 : 0.14) * (portrait ? 0.64 : 1);
+          poly(
+            p,
+            [
+              [X(0), H],
+              [X(0), H * (side ? 0.79 : 0.86)],
+              [X(0.082), H * 0.905],
+              [X(0.158), H * 0.96],
+              [X(0.36), H],
+            ],
+            shade,
+          );
+          for (let i = 0; i < 66; i++) {
+            const a = R(),
+              x = X(a * max);
+            pine(p, R, x, H + 2, (0.04 + R() * 0.48) * (1 - Math.sqrt(a)) * H * (side ? 1 : 0.59), shade);
+          }
+          for (const [t, h] of side
+            ? [
+                [0.014, 0.51],
+                [0.061, 0.355],
+                [0.096, 0.284],
+              ]
+            : [
+                [0.015, 0.326],
+                [0.043, 0.252],
+              ]) {
+            pine(p, R, X(t), H + 3, H * h * (portrait ? 0.59 : 1), shade);
+          }
+        }
+        const rim = p.createRadialGradient(
+          W * 0.5,
+          H * 0.47,
+          Math.min(W, H) * 0.27,
+          W * 0.5,
+          H * 0.5,
+          Math.hypot(H, W) * 0.55,
+        );
+        rim.addColorStop(0, '#00000000');
+        rim.addColorStop(1, '#0008176b');
+        p.fillStyle = rim;
+        p.fillRect(0, 0, W, H);
+      }
+      function build() {
+        S = data[index];
+        notes = sheets[index];
+        W = innerWidth;
+        H = innerHeight;
+        dpr = Math.max(1, Math.min(devicePixelRatio, 2, 2450 / W, 1980 / H));
+        portrait = W < 670 && H > W;
+        U = Math.min(H, W * 1.25);
+        water = Math.round(H * (portrait ? 0.588 : 0.652));
+        mx = W * S.moon[0];
+        my = H * S.moon[1];
+        mr = U * (index === 1 ? 0.048 : 0.038);
+        setupLayer(canvas);
+        const R = random(52843 + index * 7629);
+        const p = setupLayer(backdrop);
+        heavens(p, R);
+        mountains(p, R);
+        bank(p, R);
+        drawLake(setupLayer(surface), R);
+        foreground(setupLayer(near), R);
+        const q = setupLayer(noise, 192, 192, 1),
+          tex = q.createImageData(192, 192);
+        for (let i = 0; i < tex.data.length; i += 4) {
+          const x = R() < 0.52 ? 0 : 255;
+          tex.data[i] = tex.data[i + 1] = tex.data[i + 2] = x;
+          tex.data[i + 3] = R() * 15;
+        }
+        q.putImageData(tex, 0, 0);
+        trails = Array.from({ length: 46 }, () => [R(), R(), R(), R()]);
+      }
+
+      const span = () => 32 * S.step;
+      let keyboard = null,
+        hot = null,
+        drag = null,
+        waterRings = [];
+      function point(n) {
+        const [step, pitch] = n;
+        const top = H * (portrait ? 0.166 : H <= 500 ? 0.199 : 0.147),
+          floor = H * (portrait ? 0.376 : 0.394);
+        return [W * mix(portrait ? 0.059 : 0.085, portrait ? 0.941 : 0.915, step / 31), mix(floor, top, pitch / 7)];
+      }
+      function slot(x, y) {
+        const [a, b] = point([0, 0]),
+          [c, d] = point([31, 7]);
+        return [
+          clamp(Math.round((31 * (x - a)) / (c - a)), 0, 31),
+          clamp(Math.round((7 * (y - b)) / (d - b)), 0, 7),
+        ];
+      }
+      function littleBoat(p, t) {
+        const x = W * (0.53 + 0.053 * Math.sin(t * 0.058 - 1.6)),
+          y = water + 0.061 * H + Math.sin(2 * t) * 0.7,
+          s = U * 0.00113;
+        p.save();
+        p.translate(x, y);
+        p.rotate(Math.sin(t * 1.36) * 0.025);
+        p.scale(s, s);
+        for (let i = 0; i < 13; i++) {
+          const w = (13 - i) * 1.8;
+          line(
+            p,
+            -w + Math.cos(i + t * 2) * 4,
+            4 + i * 1.6,
+            w,
+            4 + i * 1.6,
+            rgb([2, 17, 26], 0.55 - i * 0.038),
+            1.6,
+          );
+          line(
+            p,
+            9 + Math.sin(i + t * 2) * 3,
+            4 + i * 1.6,
+            14 + Math.cos(i + t * 2) * 3,
+            4 + i * 1.6,
+            rgb([255, 174, 79], 0.73 - i * 0.054),
+            1.2,
+          );
+        }
+        poly(
+          p,
+          [
+            [-28, -7],
+            [-8, -4],
+            [14, -4],
+            [27, -7],
+            [19, 1],
+            [9, 3],
+            [-16, 3],
+          ],
+          '#071626',
+        );
+        line(p, -26, -6, 25, -6, '#7c5235', 1.2);
+        line(p, 12, -5, 12, -17, '#12182a', 1.3);
+        lamp(p, 12, -16, 1.95);
+        circle(p, -6, -15, 3.8, '#0b1725');
+        poly(
+          p,
+          [
+            [-12, -5],
+            [-10, -11],
+            [-6, -13],
+            [-3, -11],
+            [0, -5],
+          ],
+          '#0b1725',
+        );
+        line(p, -5, -11, 11, 5, '#121526', 1.8);
+        line(p, -13, -14, -2, -14, '#151826', 1.6);
+        p.restore();
+      }
+      function train(p, t) {
+        const x = ((t / 17 + 0.35) % 1) * W * 0.72 - W * 0.045;
+        const y = water - 0.028 * H;
+        p.save();
+        p.beginPath();
+        p.rect(W * 0.083, 0, 0.425 * W, H);
+        p.clip();
+        for (let i = 0; i < 5; i++) {
+          const a = x - i * 0.039 * W;
+          p.fillStyle = '#192031';
+          p.fillRect(a - 0.036 * W, y - 0.012 * U, 0.035 * W, 0.012 * U);
+          for (let j = 1; j <= 6; j++) {
+            p.fillStyle = '#ffd492';
+            p.fillRect(a - 0.005 * j * W, y - 0.01 * U, 0.0032 * W, 0.004 * U);
+          }
+        }
+        lamp(p, x, y - 0.007 * U, U * 0.0026);
+        p.restore();
+      }
+      function livePicture(t) {
+        const p = ctx;
+        p.drawImage(backdrop, 0, 0, W, H);
+        for (let [x, y, r, a] of sparkles) {
+          if (y < mountainEdge[Math.floor(x)] && x > W * 0.075 && x < W * 0.93)
+            flare(p, x, y, r * 2, rgb([255, 251, 223], 0.5 + 0.45 * Math.sin(t * 1.34 + a)));
+        }
+        const starTime = (t + 3) % 19;
+        if (starTime < 1.6) {
+          const k = starTime / 1.6,
+            x = W * (0.61 - 0.36 * k),
+            y = H * (0.044 + 0.2 * k),
+            g = p.createLinearGradient(x, y, x + W * 0.13, y - H * 0.072);
+          g.addColorStop(0, '#fff7dd');
+          g.addColorStop(1, '#ffdea800');
+          p.globalAlpha = Math.sin(pi * k);
+          line(p, x, y, x + W * 0.13, y - H * 0.072, g, 1.1);
+          circle(p, x, y, 1.4, '#ffffe6');
+          p.globalAlpha = 1;
+        }
+        const [cx, cy, s] = chimney;
+        for (let i = 0; i < 16; i++) {
+          const k = (t * 0.15 + i / 16) % 1;
+          halo(
+            p,
+            cx + s * (k * 33 + Math.sin(k * 6 + t) * k * 9),
+            cy - k * 69 * s,
+            s * (5 + 19 * k),
+            [240, 234, 216],
+            0.11 * (1 - k),
+          );
+        }
+        if (index === 1) train(p, t);
+        const depth = H - water;
+        p.drawImage(surface, 0, water * dpr, surface.width, depth * dpr, 0, water, W, depth);
+        if (!reduced || isFilm) {
+          for (let y = 0; y < depth;) {
+            const f = y / depth,
+              h = 1 + Math.floor(f * 3),
+              dx =
+                (Math.sin(y * 0.82 + t * 2) + Math.cos(y * 0.28 - 1.8 * t) + Math.sin(y * 0.076 - 1.06 * t)) *
+                U *
+                0.006 *
+                (0.1 + f);
+            p.drawImage(surface, 0, (y + water) * dpr, W * dpr, h * dpr, dx, y + water, W, h + 0.12);
+            y += h;
+          }
+          for (const [x0, y0, r, a] of trails) {
+            const x = mx + (x0 - 0.5) * U * (0.05 + 0.19 * y0),
+              y = water + y0 * depth * 0.68;
+            const f = Math.max(0, Math.sin(t * (0.8 + a) + r * 65)) ** 6;
+            line(p, x, y, x + U * (0.003 + 0.015 * a), y, rgb([255, 237, 192], f * 0.75), 1.3);
+            if (r > 0.82) flare(p, x, y, 2.4 * f, '#fff8cd');
+          }
+        }
+        if (index !== 1) littleBoat(p, t);
+        if (index === 2) {
+          for (const [x, y, z, a] of trails) {
+            circle(
+              p,
+              ((x + t * 0.006) % 1) * W + Math.sin(t + y) * 13,
+              ((y + t * 0.024 * (z + 0.8)) % 1) * H,
+              0.65 + a * 1.42,
+              '#e1f6ffa6',
+            );
+          }
+        }
+        for (const ring of waterRings) {
+          const k = (t - ring[2]) / 2;
+          if (k < 0 || k >= 1) continue;
+          p.strokeStyle = rgb([254, 229, 182], 0.6 * (1 - k));
+          p.lineWidth = 1;
+          p.beginPath();
+          p.ellipse(ring[0], ring[1], U * k * 0.082, U * k * 0.016, 0, 0, tau);
+          p.stroke();
+        }
+        p.drawImage(near, 0, 0, W, H);
+        p.fillStyle = p.createPattern(noise, 'repeat');
+        p.fillRect(0, 0, W, H);
+      }
+      function connect(p, points, color, width) {
+        p.beginPath();
+        p.lineWidth = width;
+        p.strokeStyle = color;
+        p.lineJoin = 'round';
+        for (const [x, y] of points) p.lineTo(x, y);
+        p.stroke();
+      }
+      function musicSky(p, t, phase, active) {
+        const base = portrait ? 4.1 : clamp(U * 0.0062, 3.5, 6.6);
+        const points = notes.map(point),
+          beat = phase / S.step;
+        if (points.length) {
+          connect(p, points, '#19263447', 2.1);
+          connect(p, points, '#ffe5b58c', 0.95);
+        }
+        for (let i = 0; i < notes.length; i++) {
+          const [x, y] = points[i],
+            n = notes[i];
+          const k = active ? Math.exp(-((32 + beat - n[0]) % 32) * 1.45) : 0;
+          let over = (hot === n || drag?.new === n) && !isFilm;
+          const r = base * (1 + 0.11 * Math.sin(t * 1.4 + i * 2.7) + 0.75 * k + (over ? 0.35 : 0));
+          const size = 5.1 * r;
+          halo(p, x, y, size, [255, 174, 64], 0.4 + k * 0.44);
+          halo(p, x, y, r * 2.1, [255, 225, 164], 0.8);
+          circle(p, x, y, r * 0.54, '#fffad9');
+          flare(p, x, y, r * 1.46, '#fff9df');
+          if (k > 0.11 || over) {
+            p.strokeStyle = rgb([255, 238, 181], over ? 0.78 : k * 0.74);
+            p.lineWidth = 1.15;
+            p.beginPath();
+            p.arc(x, y, over ? 15 : base * (2.5 + 5 * (1 - k)), 0, tau);
+            p.stroke();
+          }
+        }
+        if (active && !reduced) {
+          let j = notes.findIndex((n) => n[0] > beat);
+          if (j > 0) {
+            const a = notes[j - 1][0],
+              b = notes[j][0],
+              z = (beat - a) / (b - a);
+            const [xo, yo] = points[j - 1],
+              [xn, yn] = points[j];
+            const x = mix(xo, xn, z),
+              y = mix(yo, yn, z);
+            let g = p.createLinearGradient(xo, yo, x, y);
+            g.addColorStop(0, '#fff3b833');
+            g.addColorStop(1, '#fff4cd');
+            line(p, xo, yo, x, y, g, 1.3);
+            halo(p, x, y, 12, [255, 204, 117], 0.63);
+            circle(p, x, y, 2.3, '#ffffe5');
+          }
+        }
+        if (keyboard && !isFilm) {
+          const [x, y] = point(keyboard);
+          p.strokeStyle = '#fff5cf';
+          p.lineWidth = 1;
+          p.setLineDash([3, 3]);
+          p.beginPath();
+          p.arc(x, y, 16, 0, tau);
+          p.stroke();
+          p.setLineDash([]);
+        }
+      }
+      let isFilm = false,
+        frozen = false,
+        lastDraw = 0;
+      function render(t, phase = 0, active = false) {
+        livePicture(t);
+        musicSky(ctx, t, phase, active);
+      }
+      function tick(time) {
+        if (!frozen && !document.hidden && time - lastDraw > (reduced ? 85 : 31)) {
+          lastDraw = time;
+          elapsed = reduced ? 0 : time / 1000;
+          if (cinema) paintFilm(ac.currentTime - cinema.start);
+          else {
+            render(elapsed, position(), playing);
+            if (playing) progress();
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function pitch(degree, base = S.key) {
+        const n = S.scale.length;
+        return base + 12 * Math.floor(degree / n) + S.scale[((degree % n) + n) % n];
+      }
+      const hz = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+      function hall(ac) {
+        const R = random(4829),
+          rate = ac.sampleRate;
+        const bus = ac.createGain(),
+          conv = ac.createConvolver(),
+          wet = ac.createGain(),
+          volume = ac.createGain(),
+          master = ac.createDynamicsCompressor();
+        const ir = ac.createBuffer(2, Math.floor(rate * 3.4), rate);
+        for (let c = 0; c < 2; c++) {
+          const a = ir.getChannelData(c);
+          let last = 0;
+          for (let i = 0; i < a.length; i++) {
+            last = last * 0.59 + (R() * 2 - 1) * 0.41;
+            const t = i / rate;
+            a[i] = last * Math.min(1, t * 32) * Math.exp(-2 * t);
+          }
+        }
+        conv.buffer = ir;
+        wet.gain.value = 0.29;
+        bus.connect(conv).connect(wet).connect(volume);
+        bus.connect(volume);
+        const echo = ac.createDelay(2),
+          echoLevel = ac.createGain(),
+          filter = ac.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 1650;
+        echo.delayTime.value = 0.69;
+        echoLevel.gain.value = 0.126;
+        bus.connect(echo).connect(filter).connect(echoLevel);
+        echoLevel.connect(volume);
+        echoLevel.connect(echo);
+        master.threshold.value = -16;
+        master.knee.value = 9;
+        master.ratio.value = 3;
+        master.attack.value = 0.007;
+        master.release.value = 0.36;
+        volume.gain.value = 0.87;
+        volume.connect(master).connect(ac.destination);
+        const wind = ac.createBuffer(2, rate * 8, rate);
+        for (let c = 0; c < 2; c++) {
+          const a = wind.getChannelData(c);
+          let last = 0;
+          for (let i = 0; i < a.length; i++) {
+            last = 0.985 * last + 0.015 * (2 * R() - 1);
+            a[i] =
+              last *
+              (0.094 + 0.062 * Math.sin((i / rate) * pi * 0.5) ** 2) *
+              Math.min(1, i / 500, (a.length - i) / 500);
+          }
+        }
+        const breeze = ac.createBufferSource();
+        breeze.buffer = wind;
+        breeze.loop = true;
+        breeze.connect(bus);
+        breeze.start();
+        return { ac, bus, volume, breeze, voices: new Set() };
+      }
+      function tone(h, at, hertz, level, attack, length, pan = 0) {
+        const { ac, bus } = h,
+          o = ac.createOscillator(),
+          v = ac.createGain(),
+          f = ac.createStereoPanner();
+        const time = Math.max(at, ac.currentTime);
+        o.frequency.value = hertz;
+        f.pan.value = pan;
+        v.gain.setValueAtTime(0, time);
+        v.gain.linearRampToValueAtTime(level, time + attack);
+        v.gain.exponentialRampToValueAtTime(0.00005, time + length);
+        v.gain.linearRampToValueAtTime(0, time + length + 0.02);
+        o.connect(v).connect(f).connect(bus);
+        h.voices.add(o);
+        o.onended = () => h.voices.delete(o);
+        o.start(time);
+        o.stop(time + length + 0.04);
+      }
+      function bell(h, at, n, level = 1) {
+        const f = hz(pitch(n[1] + 5)),
+          pan = (n[0] - 15.5) / 28;
+        const l = level * (0.148 - 0.007 * n[1]);
+        tone(h, at, f, l, 0.012, 3.8, pan);
+        tone(h, at, f * 1.003, l * 0.32, 0.021, 3.3, pan * 0.45);
+        tone(h, at, f * 2.002, l * 0.3, 0.009, 1.43, pan);
+        tone(h, at, f * 3.011, l * 0.092, 0.006, 0.56, pan);
+        tone(h, at, f * 4.064, l * 0.084, 0.004, 0.28, -pan);
+        tone(h, at, f * 6.71, l * 0.032, 0.002, 0.081, pan);
+      }
+      function stepSound(h, i, at) {
+        const chord = S.chords[Math.floor(i / 8)],
+          k = i % 8;
+        const pad = hz(pitch(chord));
+        if (k === 0) {
+          tone(h, at, pad / 2, 0.132, 0.18, 7.8);
+          tone(h, at + 0.08, pad, 0.114, 0.34, 7, -0.36);
+          tone(h, at + 0.14, pad * 1.499, 0.082, 0.46, 7, 0.38);
+          tone(h, at + 0.27, hz(pitch(chord + 2)) * 0.999, 0.034, 0.68, 5.9, 0.18);
+        }
+        if (k === 3 || k === 6) {
+          const f = hz(pitch(chord + (k === 3 ? 3 : 4)));
+          tone(h, at, f, 0.044, 0.017, 2.4, -0.23);
+          tone(h, at, f * 2, 0.021, 0.015, 1.6, 0.24);
+        }
+        if (index === 1) {
+          for (const z of [0, 0.5]) {
+            const f = z ? 92 : 68;
+            tone(h, at + z * S.step, f, k % 2 ? 0.052 : 0.071, 0.003, 0.15);
+            tone(h, at + z * S.step + 0.031, 3.8 * f, 0.019, 0.002, 0.061);
+          }
+        }
+        if (index === 2 && k % 2 === 0) tone(h, at + 0.32, pad * 3.003, 0.019, 0.53, 4.7, 0.54);
+        const note = notes.find((n) => n[0] === i);
+        if (note) bell(h, at, note, i % 4 === 0 ? 1.06 : 0.92);
+      }
+      let ac = null,
+        mixBus = null,
+        scheduler = null,
+        nextStep = 0;
+      function position() {
+        return playing ? Math.max(0, ac.currentTime - anchor) % span() : startOffset;
+      }
+      function startAudio() {
+        try {
+          if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+          if (ac.state === 'suspended') ac.resume();
+          if (!mixBus) {
+            mixBus = hall(ac);
+            mixBus.volume.gain.value = muted ? 0 : 0.86;
+          }
+          return true;
+        } catch (e) {
+          toast('Dieser Browser unterstützt den Klang leider nicht.');
+          return false;
+        }
+      }
+      function shut() {
+        if (!mixBus) return;
+        const t = ac.currentTime,
+          old = mixBus;
+        const before = old.volume.gain.value;
+        old.volume.gain.cancelScheduledValues(t);
+        old.volume.gain.setValueAtTime(before, t);
+        old.volume.gain.setTargetAtTime(0, t, 0.045);
+        for (const voice of old.voices) voice.stop(t + 0.3);
+        old.breeze.stop(t + 0.32);
+        mixBus = null;
+        setTimeout(() => {
+          old.volume.disconnect();
+          old.bus.disconnect();
+        }, 490);
+      }
+      function preview(n, waterNote = false) {
+        if (muted || !startAudio()) return;
+        if (waterNote) {
+          const f = hz(pitch((n[0] % 5) - 3));
+          tone(mixBus, ac.currentTime, f, 0.11, 0.036, 3);
+          tone(mixBus, ac.currentTime, f * 2.002, 0.072, 0.077, 2.6, 0.25);
+        } else bell(mixBus, ac.currentTime, n, 0.72);
+        if (!playing) {
+          const m = mixBus;
+          clearTimeout(preview.deadline);
+          preview.deadline = setTimeout(() => {
+            if (!playing && mixBus === m) shut();
+          }, 4200);
+        }
+      }
+      function plan() {
+        const t = ac.currentTime;
+        if (nextStep * S.step + anchor < t - 0.12) nextStep = Math.ceil((t - anchor) / S.step);
+        while (anchor + nextStep * S.step < t + 0.135) {
+          stepSound(mixBus, nextStep % 32, anchor + nextStep * S.step);
+          nextStep++;
+        }
+      }
+      function setPlaying(on) {
+        if (on === playing) return;
+        if (on) {
+          if (!startAudio()) return;
+          anchor = ac.currentTime + 0.045 - startOffset;
+          nextStep = Math.ceil(startOffset / S.step - 0.0001);
+          playing = true;
+          plan();
+          scheduler = setInterval(plan, 32);
+        } else {
+          startOffset = position();
+          playing = false;
+          clearInterval(scheduler);
+          shut();
+        }
+        updateButtons();
+      }
+      function soundToggle() {
+        muted = !muted;
+        if (mixBus) mixBus.volume.gain.setTargetAtTime(muted ? 0 : 0.86, ac.currentTime, 0.028);
+        updateButtons();
+        toast(muted ? 'Klang aus' : 'Klang an');
+      }
+      function progress() {
+        const c = $('play').querySelector('circle');
+        if (c) c.style.strokeDashoffset = 1 - position() / span();
+      }
+
+      let cinema = null;
+      const cuts = [
+        2,
+        2 + 32 * data[0].step,
+        2 + 32 * (data[0].step + data[1].step),
+        4.68 + 32 * data.reduce((v, s) => v + s.step, 0),
+      ];
+      const atMoon = (x, y) => Math.hypot(x - mx, y - my) <= Math.max(18, mr);
+      function startFilm() {
+        if (cinema) return;
+        setPlaying(false);
+        shut();
+        if (!startAudio()) return;
+        cinema = { index, offset: startOffset, start: ac.currentTime + 0.17 };
+        isFilm = true;
+        drag = hot = keyboard = null;
+        waterRings = [];
+        document.querySelector('main').classList.add('cinema');
+        canvas.blur();
+        const h = mixBus,
+          t = cinema.start;
+        h.volume.gain.value = 0;
+        if (!muted) {
+          h.volume.gain.linearRampToValueAtTime(0.9, t + 1.8);
+          h.volume.gain.setValueAtTime(0.9, t + cuts[3] - 2.65);
+          h.volume.gain.linearRampToValueAtTime(0, t + cuts[3] - 0.15);
+        }
+        for (let i = 0; i < 3; i++) {
+          index = i;
+          S = data[i];
+          notes = sheets[i];
+          for (let n = 0; n < 32; n++) stepSound(h, n, t + cuts[i] + n * S.step);
+          const f = hz(pitch(0)) / 2;
+          tone(h, t + cuts[i] - (i ? 0.25 : 1.8), f * 2.002, 0.049, 1.37, 5.1, -0.28);
+          if (i === 2) {
+            tone(h, t + cuts[i] + 31.5 * S.step, f, 0.105, 0.32, 3.8);
+            bell(h, t + cuts[i] + 31.5 * S.step, [16, 0], 0.78);
+          }
+        }
+        index = 0;
+        build();
+        paintFilm(0);
+      }
+      function endFilm() {
+        if (!cinema) return;
+        shut();
+        index = cinema.index;
+        startOffset = cinema.offset;
+        cinema = null;
+        isFilm = false;
+        document.querySelector('main').classList.remove('cinema');
+        canvas.style.cursor = 'default';
+        build();
+        render(elapsed, position(), false);
+        updateButtons();
+      }
+      function paintFilm(t) {
+        if (t >= cuts[3]) {
+          endFilm();
+          return;
+        }
+        const i = t < cuts[1] ? 0 : t < cuts[2] ? 1 : 2;
+        if (index !== i) {
+          index = i;
+          build();
+        }
+        const local = t - cuts[i],
+          end = cuts[i + 1] - t;
+        const phase = clamp(local, 0, span() - 0.001);
+        render(reduced ? 0 : local + 2, phase, local >= 0 && local < span());
+        const s = ctx,
+          scale = clamp(Math.min(W / 540, H / 800), 0.63, 1.65),
+          small = H < 490;
+        function word(msg, pos, size, amount, italic = false, spaced = false) {
+          s.save();
+          s.textAlign = 'center';
+          s.textBaseline = 'middle';
+          s.font =
+            (spaced ? '600 ' : italic ? 'italic ' : '') +
+            Math.max(size * scale, spaced ? 10 : 17) +
+            'px ' +
+            (spaced ? 'system-ui' : 'Georgia');
+          s.letterSpacing = spaced ? '2px' : '-0.8px';
+          s.fillStyle = spaced ? '#ffdaa0' : '#fff2d6';
+          s.shadowColor = '#081223';
+          s.shadowBlur = 15;
+          s.globalAlpha = clamp(amount);
+          s.fillText(msg, W * 0.5, H * pos, W * 0.9);
+          s.restore();
+        }
+        if (i === 0 && t < 5) {
+          const f = Math.min(t * 1.6, (5 - t) * 1.25);
+          word('Nachtpost', 0.806, 54, f, true);
+          word(gift?.name || 'DREI NACHTBILDER', small ? 0.905 : 0.875, 12, f - 0.12, false, true);
+        }
+        const fadeIn = local - (i === 0 ? 3.5 : 1.55),
+          a = Math.min(fadeIn * 0.7, end - 0.65, 1);
+        if (a > 0) {
+          word(['I    SILBERSEE', 'II    ABENDZUG', 'III    POLARLICHT'][i], 0.796, 12, a, false, true);
+          word(
+            ['Ein Licht bleibt am See.', 'Eins fährt in die Ferne.', 'Eins findet zu dir.'][i],
+            small ? 0.872 : 0.858,
+            33,
+            a,
+            true,
+          );
+        }
+        if (i === 2 && local > 18.6) {
+          const show = clamp(local - 18.6) * clamp(end - 0.4);
+          s.globalAlpha = show;
+          flare(s, W * 0.5, H * (small ? 0.94 : 0.92), 8, '#ffdea2');
+          s.globalAlpha = 1;
+        }
+        const vis = Math.min(i === 0 ? 1 : clamp(local / 0.78), clamp(end / (i === 2 ? 2.3 : 0.68)));
+        s.fillStyle = 'rgba(3,12,25,' + (1 - ease(vis)) + ')';
+        s.fillRect(0, 0, W, H);
+      }
+      const icons = {
+        moon: '<path d="M20 15.1A9 9 0 0 1 8.9 4a9 9 0 1 0 11.1 11.1z"/><path d="M16 3v6m-3-3h6"/>',
+        prev: '<path d="m15 6-6 6 6 6M9 12h10"/>',
+        next: '<path d="m13 6 6 6-6 6M5 12h14"/>',
+        undo: '<path d="m8 5-5 5 5 5M3 10h11a6 6 0 0 1 0 12h-2" transform="translate(0 -1)"/>',
+        shuffle:
+          '<path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-3m4-6c2-2 2-3 4-3h3m-3-3 3 3-3 3"/>',
+        play: '<path class="solid" d="M6.7 4.9a1.1 1.1 0 0 1 1.7-1l12 7.1a1.2 1.2 0 0 1 0 2l-12 7.1a1.1 1.1 0 0 1-1.7-1z"/>',
+        pause: '<path class="solid" d="M5 5h5v14H5zM14 5h5v14h-5z"/>',
+        write: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="m4 7 8 6 8-6M3 18l6-6m12 6-6-6"/>',
+        help: '<path d="M8.2 8a3.8 3.8 0 1 1 5.6 3.4c-1.1.5-1.8 1.6-1.8 3M12 18v.1"/><circle cx="12" cy="12" r="9.5"/>',
+        volume: '<path d="M3 9h4l5-4v14l-5-4H3zM16 8a5.5 5.5 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
+        silent: '<path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/>',
+        x: '<path d="M6 6l12 12M6 18 18 6"/>',
+        star: '<path d="M12 1q0 11 10 11-10 0-10 11 0-11-10-11Q12 12 12 1"/>',
+        move: '<path d="M3 12h18m-3-3 3 3-3 3M6 9l-3 3 3 3M12 3v18m-3-3 3 3 3-3M9 6l3-3 3 3"/>',
+        key: '<rect width="21" height="15" rx="2" x="1.5" y="4.5"/><path d="M5 9h.2M9 9h.2M13 9h.2M17 9h.2M6 12h.2M10 12h.2M14 12h.2M18 12h.2M8 16h8"/>',
+      };
+      const svg = (k) => '<svg aria-hidden="true" viewBox="0 0 24 24">' + icons[k] + '</svg>';
+      function toast(s) {
+        $('toast').textContent = s;
+        $('toast').classList.add('visible');
+        clearTimeout(toast.timer);
+        toast.timer = setTimeout(() => $('toast').classList.remove('visible'), 1900);
+      }
+      function updateButtons() {
+        const play = $('play'),
+          word = playing ? 'Pause' : 'Abspielen';
+        play.innerHTML =
+          svg(playing ? 'pause' : 'play') +
+          '<svg class="progress" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="41.5" pathLength="1"></circle></svg>';
+        play.setAttribute('aria-pressed', String(playing));
+        play.title = word;
+        play.setAttribute('aria-label', word);
+        progress();
+        $('sound').innerHTML = svg(muted ? 'silent' : 'volume');
+        $('sound').title = muted ? 'Klang einschalten' : 'Stummschalten';
+        $('sound').setAttribute('aria-label', $('sound').title);
+        $('sound').setAttribute('aria-pressed', String(!muted));
+        $('undo').disabled = !undo[index].length;
+        $('clear').disabled = !notes.length;
+        $('title').textContent = S.name;
+        $('counter').textContent = S.part;
+        $('write').innerHTML = svg('write') + '<span>Karte schreiben</span>';
+        $('hint').textContent = notes.length
+          ? 'Setze Sterne am Himmel. Jeder spielt einen Ton.'
+          : 'Tippe in den Himmel für den ersten Ton.';
+      }
+      function remember(snapshot = notes) {
+        const u = undo[index];
+        u.push(structuredClone(snapshot));
+        if (u.length > 80) u.shift();
+      }
+      function restore(snapshot) {
+        notes = sheets[index] = structuredClone(snapshot);
+        hot = drag = null;
+        updateButtons();
+      }
+      function replace(list) {
+        remember();
+        restore(list);
+      }
+      function back() {
+        if (!undo[index].length) return;
+        restore(undo[index].pop());
+        toast('Rückgängig');
+      }
+      function generate() {
+        const out = [];
+        let y = 1 + Math.floor(Math.random() * 4);
+        for (let x = 1; x < 31; x += 2 + Math.floor(Math.random() * 3)) {
+          y = clamp(y + [-2, -1, 1, 2][Math.floor(Math.random() * 4)], 0, 7);
+          out.push([x, y]);
+        }
+        replace(out);
+        if (!playing) setPlaying(true);
+      }
+      function cycle(dir) {
+        const resume = playing;
+        setPlaying(false);
+        shut();
+        index = (index + dir + data.length) % data.length;
+        keyboard = drag = hot = null;
+        startOffset = 0;
+        waterRings = [];
+        build();
+        updateButtons();
+        render(elapsed);
+        if (resume) setPlaying(true);
+      }
+      function hit(x, y, touch) {
+        let distance = touch ? 18 : 13,
+          target = null;
+        for (const n of notes) {
+          const [a, b] = point(n),
+            len = Math.hypot(x - a, y - b);
+          if (len < distance) {
+            target = n;
+            distance = len;
+          }
+        }
+        return target;
+      }
+      function insert(n, removed) {
+        notes.splice(0, notes.length, ...notes.filter((m) => m !== removed && m[0] !== n[0]), n);
+        notes.sort((a, b) => a[0] - b[0]);
+      }
+      function tapStar(n, existing) {
+        remember();
+        if (existing) notes.splice(notes.indexOf(existing), 1);
+        else {
+          insert(n);
+          preview(n);
+        }
+        updateButtons();
+      }
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!e.isPrimary || e.button !== 0 || drag) return;
+        const x = e.clientX,
+          y = e.clientY;
+        if (cinema) {
+          endFilm();
+          return;
+        }
+        keyboard = null;
+        const n = hit(x, y, e.pointerType !== 'mouse');
+        if (!n && atMoon(x, y)) {
+          startFilm();
+          return;
+        }
+        if (!n && y >= water) {
+          waterRings = waterRings.filter((a) => elapsed - a[2] < 2).slice(-8);
+          waterRings.push([x, y, elapsed]);
+          preview(slot(x, y), true);
+          return;
+        }
+        if (!n && (y < point([0, 7])[1] - 48 || y > point([0, 0])[1] + H * 0.064)) {
+          toast('Setze deine Sterne weiter oben in den Himmel.');
+          return;
+        }
+        canvas.setPointerCapture(e.pointerId);
+        drag = { x, y, n, new: n, copy: structuredClone(notes), id: e.pointerId, moved: false };
+        canvas.style.cursor = 'grabbing';
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!e.isPrimary || cinema) return;
+        const x = e.clientX,
+          y = e.clientY;
+        if (drag && drag.id === e.pointerId) {
+          if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) < 6) return;
+          drag.moved = true;
+          const n = slot(x, y);
+          if (drag.new?.[0] === n[0] && drag.new[1] === n[1]) return;
+          notes = sheets[index] = structuredClone(drag.copy).filter((m) => m[0] !== drag.n?.[0]);
+          insert(n);
+          if (!drag.new || drag.new[1] !== n[1]) preview(n);
+          drag.new = n;
+          return;
+        }
+        hot = hit(x, y, false);
+        canvas.title = !hot && atMoon(x, y) ? 'Mondkino starten' : '';
+        canvas.style.cursor = hot
+          ? 'grab'
+          : y > water || atMoon(x, y)
+            ? 'pointer'
+            : y < point([0, 0])[1] + H * 0.064
+              ? 'crosshair'
+              : 'default';
+      });
+      canvas.addEventListener('pointerup', (e) => {
+        if (!drag || drag.id !== e.pointerId) return;
+        const a = drag;
+        drag = hot = null;
+        if (a.moved) {
+          remember(a.copy);
+          updateButtons();
+        } else tapStar(slot(a.x, a.y), a.n);
+        canvas.style.cursor = 'crosshair';
+      });
+      canvas.addEventListener('pointercancel', () => {
+        if (drag) restore(drag.copy);
+      });
+      canvas.addEventListener('pointerleave', () => (hot = null));
+      canvas.addEventListener('blur', () => (keyboard = null));
+      window.addEventListener('keydown', (e) => {
+        if (document.querySelector('dialog[open]') || drag || e.altKey) return;
+        if (!cinema && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          back();
+          return;
+        }
+        if (cinema) {
+          if (['Escape', 'Enter', ' ', 'm', 'M'].includes(e.key)) {
+            e.preventDefault();
+            endFilm();
+          }
+          return;
+        }
+        if (!e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'm' && !e.repeat) {
+          startFilm();
+          return;
+        }
+        if (e.target.closest('button')) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (!e.repeat) setPlaying(!playing);
+          return;
+        }
+        if (e.target !== canvas) return;
+        if (e.key.startsWith('Arrow')) {
+          e.preventDefault();
+          keyboard ??= [15, 4];
+          keyboard = [
+            clamp(keyboard[0] + (e.key === 'ArrowRight') - (e.key === 'ArrowLeft'), 0, 31),
+            clamp(keyboard[1] + (e.key === 'ArrowUp') - (e.key === 'ArrowDown'), 0, 7),
+          ];
+          return;
+        }
+        if (keyboard && e.key === 'Enter') {
+          e.preventDefault();
+          tapStar(
+            [...keyboard],
+            notes.find((n) => n[0] === keyboard[0] && n[1] === keyboard[1]),
+          );
+        }
+      });
+      function download(blob, name) {
+        const link = document.createElement('a');
+        link.download = name;
+        link.href = URL.createObjectURL(blob);
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      }
+      function save() {
+        const doc = original.cloneNode(true),
+          payload = { scene: index, notes, name: $('greeting').value.trim(), message: $('message').value.trim() };
+        doc.querySelector('#dedication').textContent = JSON.stringify(payload).replaceAll('<', '\\u003c');
+        const output = '<!doctype html>\n' + doc.outerHTML;
+        download(
+          new Blob([output], { type: 'text/html;charset=utf-8' }),
+          'Nachtpost-' + S.name.replaceAll(' ', '-') + '.html',
+        );
+        $('card').close();
+        toast('Deine Nachtpost ist fertig.');
+      }
+      function waveFile(buffer) {
+        const size = buffer.length * 4,
+          view = new DataView(new ArrayBuffer(44 + size));
+        function tag(at, word) {
+          for (let i = 0; i < word.length; i++) view.setUint8(at + i, word.charCodeAt(i));
+        }
+        tag(0, 'RIFF');
+        view.setUint32(4, size + 36, true);
+        tag(8, 'WAVE');
+        tag(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 2, true);
+        view.setUint32(24, buffer.sampleRate, true);
+        view.setUint32(28, buffer.sampleRate * 4, true);
+        view.setUint16(32, 4, true);
+        view.setUint16(34, 16, true);
+        tag(36, 'data');
+        view.setUint32(40, size, true);
+        const left = buffer.getChannelData(0),
+          right = buffer.getChannelData(1);
+        let peak = 0.04;
+        for (let i = 0; i < buffer.length; i++) peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
+        const gain = 29600 / peak;
+        for (let i = 0; i < buffer.length; i++) {
+          view.setInt16(44 + 4 * i, Math.round(left[i] * gain), true);
+          view.setInt16(46 + 4 * i, Math.round(right[i] * gain), true);
+        }
+        return new Blob([view.buffer], { type: 'audio/wav' });
+      }
+      async function saveSound() {
+        const button = $('wav'),
+          name = 'Nachtpost-' + S.name.replaceAll(' ', '-') + '.wav';
+        button.disabled = true;
+        button.textContent = '…';
+        try {
+          const rate = 44100,
+            end = span() + 3,
+            offline = new OfflineAudioContext(2, Math.round(rate * end), rate),
+            h = hall(offline);
+          for (let i = 0; i < 32; i++) stepSound(h, i, 0.05 + i * S.step);
+          h.volume.gain.setValueAtTime(0.87, end - 2.85);
+          h.volume.gain.linearRampToValueAtTime(0, end - 0.025);
+          const buffer = await offline.startRendering();
+          download(waveFile(buffer), name);
+          if ($('card').open) $('card').close();
+        } catch {
+          $('card').close();
+          toast('Der Klangexport ist in diesem Browser nicht verfügbar.');
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Klang';
+        }
+      }
+      function photo() {
+        const focus = keyboard;
+        keyboard = null;
+        hot = null;
+        render(elapsed);
+        keyboard = focus;
+        canvas.toBlob((b) => {
+          if (b) download(b, 'Nachtpost-' + S.name.replaceAll(' ', '-') + '.png');
+        });
+        $('card').close();
+      }
+      // The tool changes only the visible score. It never receives the dedication or starts audio.
+      async function registerMelodyTool() {
+        const api = document.modelContext ?? navigator.modelContext;
+        if (!api?.registerTool) return;
+        await api.registerTool({
+          name: 'set_nachtpost_melody',
+          description: 'Replace the star melody in the current Nachtpost landscape. One note per step, low to high. Undo is available. The listener starts playback.',
+          inputSchema: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['stars'],
+            properties: {
+              stars: {
+                type: 'array',
+                minItems: 1,
+                maxItems: 32,
+                items: {
+                  type: 'object',
+                  additionalProperties: false,
+                  required: ['step', 'pitch'],
+                  properties: {
+                    step: { type: 'integer', minimum: 0, maximum: 31 },
+                    pitch: { type: 'integer', minimum: 0, maximum: 7 },
+                  },
+                },
+              },
+            },
+          },
+          execute: async (input) => {
+            if (cinema || drag || playing || document.querySelector('dialog[open]')) {
+              throw new Error('Pause playback and close open dialogs before editing the melody.');
+            }
+            const stars = input?.stars;
+            if (!Array.isArray(stars) || stars.length < 1 || stars.length > 32 || Object.keys(input).length !== 1) {
+              throw new Error('Provide between 1 and 32 stars.');
+            }
+            const steps = new Set();
+            const score = stars.map((star) => {
+              const { step, pitch } = star ?? {};
+              if (!Number.isInteger(step) || step < 0 || step > 31 || steps.has(step) ||
+                  !Number.isInteger(pitch) || pitch < 0 || pitch > 7 || Object.keys(star).length !== 2) {
+                throw new Error('Use unique steps from 0 to 31 and pitches from 0 to 7.');
+              }
+              steps.add(step);
+              return [step, pitch];
+            });
+            startOffset = 0;
+            replace(score.sort((a, b) => a[0] - b[0]));
+            toast('Sterne gesetzt. Mit dem Pfeil kannst du zurück.');
+            return JSON.stringify({ landscape: S.name, stars: score.length, playing: false });
+          },
+        });
+      }
+
+      function boot() {
+        original = document.documentElement.cloneNode(true);
+        for (const id of ['prev', 'next', 'help', 'shuffle', 'undo']) $(id).innerHTML = svg(id);
+        for (const a of document.querySelectorAll('[data-icon]')) a.innerHTML = svg(a.dataset.icon);
+        for (const el of document.querySelectorAll('.x')) {
+          el.innerHTML = svg('x');
+          el.onclick = () => el.closest('dialog').close();
+        }
+        $('help').onclick = () => $('info').showModal();
+        $('write').onclick = () => $('card').showModal();
+        $('wav').onclick = saveSound;
+        $('save').onclick = save;
+        $('photo').onclick = photo;
+        $('play').onclick = () => setPlaying(!playing);
+        $('sound').onclick = soundToggle;
+        $('prev').onclick = () => cycle(-1);
+        $('next').onclick = () => cycle(1);
+        $('reset').onclick = () => {
+          replace(S.notes);
+          $('info').close();
+        };
+        $('clear').onclick = () => {
+          replace([]);
+          $('info').close();
+        };
+        $('shuffle').onclick = generate;
+        $('undo').onclick = back;
+        $('watch').onclick = () => {
+          $('info').close();
+          startFilm();
+        };
+        $('read').onclick = () => {
+          $('card').close();
+          $('envelope').showModal();
+        };
+        $('listen').onclick = () => {
+          $('envelope').close();
+          setPlaying(true);
+        };
+        build();
+        updateButtons();
+        render(0);
+        requestAnimationFrame(tick);
+        if (gift && (gift.name || gift.message)) {
+          $('read').hidden = false;
+          $('postTitle').textContent = gift.name || 'Eine Nachricht für dich';
+          $('letter').textContent = gift.message || S.name;
+          $('envelope').showModal();
+        }
+      }
+      let resize;
+      window.addEventListener('resize', () => {
+        clearTimeout(resize);
+        resize = setTimeout(() => {
+          if (W !== innerWidth || H !== innerHeight) {
+            build();
+            render(elapsed, position(), playing);
+          }
+        }, 90);
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (cinema) endFilm();
+          if (playing) setPlaying(false);
+        }
+      });
+      boot();
+      registerMelodyTool().catch(() => console.warn('WebMCP unavailable. Manual controls remain available.'));
+    </script>
+  </body>
+</html>
